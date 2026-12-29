@@ -112,17 +112,23 @@ class Mp4ExportEngine(private val context: Context) {
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
             }
 
-            codec = MediaCodec.createByCodecName(encoderInfo.name)
-            codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-            codec.start()
+            val activeCodec = MediaCodec.createByCodecName(encoderInfo.name).also {
+                codec = it
+                it.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                it.start()
+            }
 
-            muxer = MediaMuxer(tempFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+            val activeMuxer = MediaMuxer(tempFile.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4).also {
+                muxer = it
+            }
 
             val bufferInfo = MediaCodec.BufferInfo()
-            frameBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(frameBitmap)
-            argbPixels = IntArray(width * height)
-            yuvBuffer = ByteArray(width * height * 3 / 2)
+            val activeBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+                frameBitmap = it
+            }
+            val canvas = Canvas(activeBitmap)
+            val pixels = IntArray(width * height).also { argbPixels = it }
+            val yuv = ByteArray(width * height * 3 / 2).also { yuvBuffer = it }
 
             val frameDurationUs = 1_000_000L / config.fps
             val isSemiPlanar = colorFormat == MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar
@@ -142,25 +148,25 @@ class Mp4ExportEngine(private val context: Context) {
                     }
 
                     // Convert ARGB -> YUV420 (NV12 or I420)
-                    frameBitmap.getPixels(argbPixels, 0, width, 0, 0, width, height)
-                    encodeArgbToYuv420(argbPixels, yuvBuffer, width, height, isSemiPlanar)
+                    activeBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+                    encodeArgbToYuv420(pixels, yuv, width, height, isSemiPlanar)
 
                     // Feed input buffer to MediaCodec
-                    val inputIndex = codec.dequeueInputBuffer(10_000)
+                    val inputIndex = activeCodec.dequeueInputBuffer(10_000)
                     if (inputIndex >= 0) {
-                        val inputBuffer: ByteBuffer? = codec.getInputBuffer(inputIndex)
+                        val inputBuffer: ByteBuffer? = activeCodec.getInputBuffer(inputIndex)
                         inputBuffer?.clear()
-                        inputBuffer?.put(yuvBuffer, 0, yuvBuffer.size.coerceAtMost(inputBuffer.capacity()))
+                        inputBuffer?.put(yuv, 0, yuv.size.coerceAtMost(inputBuffer.capacity()))
                         val ptsUs = frameIdx * frameDurationUs
-                        codec.queueInputBuffer(inputIndex, 0, yuvBuffer.size, ptsUs, 0)
+                        activeCodec.queueInputBuffer(inputIndex, 0, yuv.size, ptsUs, 0)
                     }
 
                     // Drain available encoded frames
-                    drainEncoder(codec, muxer, bufferInfo, false,
+                    drainEncoder(activeCodec, activeMuxer, bufferInfo, false,
                         onFormatChanged = { newFormat ->
                             if (!muxerStarted) {
-                                trackIndex = muxer.addTrack(newFormat)
-                                muxer.start()
+                                trackIndex = activeMuxer.addTrack(newFormat)
+                                activeMuxer.start()
                                 muxerStarted = true
                             }
                         },
@@ -176,17 +182,17 @@ class Mp4ExportEngine(private val context: Context) {
                 }
 
                 // Signal end of stream
-                val eosIndex = codec.dequeueInputBuffer(10_000)
+                val eosIndex = activeCodec.dequeueInputBuffer(10_000)
                 if (eosIndex >= 0) {
                     val ptsUs = totalFrames * frameDurationUs
-                    codec.queueInputBuffer(eosIndex, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    activeCodec.queueInputBuffer(eosIndex, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                 }
 
-                drainEncoder(codec, muxer, bufferInfo, true,
+                drainEncoder(activeCodec, activeMuxer, bufferInfo, true,
                     onFormatChanged = { newFormat ->
                         if (!muxerStarted) {
-                            trackIndex = muxer.addTrack(newFormat)
-                            muxer.start()
+                            trackIndex = activeMuxer.addTrack(newFormat)
+                            activeMuxer.start()
                             muxerStarted = true
                         }
                     },
