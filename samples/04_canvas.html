@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;}canvas{width:100%;height:100%;display:block;}</style></head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+  window.animationDuration = 10;
+  const ctx = document.getElementById('c').getContext('2d');
+  window.renderAt = function(t) {
+    ctx.fillStyle = '#090d16';
+    ctx.fillRect(0, 0, 1920, 1080);
+    for (let i = 0; i < 12; i++) {
+      const angle = (t * 0.8) + (i * Math.PI * 2 / 12);
+      const x = 960 + Math.cos(angle) * 320;
+      const y = 540 + Math.sin(angle) * 200;
+      ctx.fillStyle = 'hsl(' + ((i * 30 + t * 36) % 360) + ', 80%, 60%)';
+      ctx.beginPath();
+      ctx.arc(x, y, 42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  };
+</script>
+</body>
+</html>

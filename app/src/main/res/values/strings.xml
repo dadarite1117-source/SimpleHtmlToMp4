@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Simple HTML to MP4</string>
+    <string name="editor_hint">Paste complete HTML, CSS, and JavaScript animation code here…</string>
+    <string name="btn_paste">Paste</string>
+    <string name="btn_select_all">Select All</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_run">RUN</string>
+    <string name="btn_restart">RESTART</string>
+    <string name="btn_export">EXPORT MP4</string>
+    <string name="btn_cancel">CANCEL</string>
+    <string name="manual_duration_hint">Duration (sec), e.g. 10</string>
+    <string name="duration_unknown">Duration could not be auto-detected. Enter seconds below:</string>
+    <string name="notification_channel_export">MP4 Export</string>
+</resources>
