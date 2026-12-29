@@ -205,13 +205,13 @@ class Mp4ExportEngine(private val context: Context) {
 
             // Finalize MP4
             if (muxerStarted) {
-                muxer.stop()
+                activeMuxer.stop()
             }
-            muxer.release()
+            activeMuxer.release()
             muxer = null
 
-            codec.stop()
-            codec.release()
+            activeCodec.stop()
+            activeCodec.release()
             codec = null
 
             withContext(Dispatchers.Main) {
